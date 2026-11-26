@@ -1340,6 +1340,13 @@
         $("rangeCount").onchange = () => updateTimeline(true);
         updateTimeline(false);
       }
+function rollingPeriodRange(latest,months){
+ const end=new Date(latest+'T00:00:00Z');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(latest)||!Number.isFinite(end.getTime())||end.toISOString().slice(0,10)!==latest||!Number.isInteger(months)||months<1)return null;
+ const start=new Date(end),day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);
+ const last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();start.setUTCDate(Math.min(day,last));
+ return [start.toISOString().slice(0,10),latest];
+}
       function updateTimeline(setDates) {
         const type = $("rangeType").value,
           custom = type === "custom";
@@ -1351,15 +1358,12 @@
           end = new Date(S.boot.maxDate + "T00:00:00Z"),
           start = new Date(end);
         if (type === "weeks") start.setUTCDate(start.getUTCDate() - n * 7 + 1);
-        if (type === "months")
-          start.setUTCMonth(start.getUTCMonth() - n),
-            start.setUTCDate(start.getUTCDate() + 1);
-        if (type === "quarters")
-          start.setUTCMonth(start.getUTCMonth() - n * 3),
-            start.setUTCDate(start.getUTCDate() + 1);
-        if (type === "years")
-          start.setUTCFullYear(start.getUTCFullYear() - n),
-            start.setUTCDate(start.getUTCDate() + 1);
+        const months = {months:n,quarters:n*3,years:n*12}[type];
+        if(months){
+          const range=rollingPeriodRange(S.boot.maxDate,months);
+          if(!range)return;
+          $("from").value=range[0];$("to").value=range[1];return;
+        }
         $("from").value = start.toISOString().slice(0, 10);
         $("to").value = S.boot.maxDate;
       }
@@ -2457,3 +2461,4 @@
     </script>
   </body>
 </html>
+
